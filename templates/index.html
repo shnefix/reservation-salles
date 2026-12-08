@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Réservation de salles</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>Réservation de salles</h1>
+  <p>Cliquez sur un créneau libre pour réserver.</p>
+</header>
+
+<main>
+  <section class="planning" aria-labelledby="jour">
+    <div class="barre">
+      <h2 id="jour">{{ titre_jour }}</h2>
+      <span>{{ libres }} créneau{{ 'x' if libres > 1 }} libre{{ 's' if libres > 1 }}</span>
+      <nav aria-label="Changer de jour">
+        <a href="{{ url_for('index', jour=veille) }}">Jour précédent</a>
+        <a href="{{ url_for('index') }}">Aujourd'hui</a>
+        <a href="{{ url_for('index', jour=lendemain) }}">Jour suivant</a>
+      </nav>
+    </div>
+    <div class="defile" tabindex="0" role="region" aria-label="Planning des salles">
+      <table>
+        <thead><tr><th scope="col">Salle</th>{% for c in creneaux %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for id, s in salles.items() %}
+          <tr>
+            <th scope="row">{{ s.nom }}<small>{{ s.detail }}</small></th>
+            {% for c in creneaux %}{% set r = prises.get((id, c)) %}
+            <td><a class="{{ 'prise' if r else 'libre' }}" {% if choix == (id, c) %}aria-current="true"{% endif %}
+                   href="{{ url_for('index', jour=jour, salle=id, creneau=c, _anchor='detail') }}"
+                   aria-label="{{ s.nom }}, {{ c }}, {{ 'réservé par ' ~ r.nom if r else 'libre' }}">
+              {% if r %}<b>{{ r.motif }}</b><span>{{ r.nom }}</span>{% else %}Libre{% endif %}</a></td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside id="detail">
+    {% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+    {% if choix %}
+      <h2>{{ salles[choix[0]].nom }} à {{ choix[1] }}</h2>
+      <p>{{ titre_jour }}<br>{{ salles[choix[0]].detail }}</p>
+      {% if occupee %}
+        <p class="resume"><b>{{ occupee.motif }}</b><br>Réservé par {{ occupee.nom }}</p>
+        <form method="post" action="{{ url_for('annuler', rid=occupee.id) }}">
+          <input type="hidden" name="jour" value="{{ jour }}">
+          <button class="secondaire">Annuler la réservation</button>
+        </form>
+      {% else %}
+        <form method="post" action="{{ url_for('reserver') }}">
+          <input type="hidden" name="jour" value="{{ jour }}">
+          <input type="hidden" name="salle" value="{{ choix[0] }}">
+          <input type="hidden" name="creneau" value="{{ choix[1] }}">
+          <label>Nom <input name="nom" maxlength="40" required autocomplete="name" value="{{ saisie.nom }}"></label>
+          <label>Motif <input name="motif" maxlength="60" required placeholder="TP Cloud" value="{{ saisie.motif }}"></label>
+          <button>Réserver</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <h2>Aucun créneau choisi</h2>
+      <p>Sélectionnez une case du planning pour réserver la salle ou voir qui l'occupe.</p>
+    {% endif %}
+  </aside>
+</main>
+
+<footer>
+  <h2>Serveur qui répond</h2>
+  <dl>
+    <div><dt>Machine</dt><dd>{{ serveur.machine }}</dd></div>
+    <div><dt>Adresse IP</dt><dd>{{ serveur.ip }}</dd></div>
+    <div><dt>Système</dt><dd>{{ serveur.systeme }}</dd></div>
+    <div><dt>Python</dt><dd>{{ serveur.python }}</dd></div>
+    <div><dt>Processus</dt><dd>{{ serveur.processus }}</dd></div>
+  </dl>
+</footer>
+</body>
+</html>
